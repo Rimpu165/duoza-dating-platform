@@ -29,8 +29,7 @@
     <a href="#-core-features">Features</a> •
     <a href="#-system-architecture">Architecture</a> •
     <a href="#-api-endpoints">API Reference</a> •
-    <a href="#-local-setup">Local Setup</a> •
-    <a href="#-branch-progression-modules-416">Modules</a>
+    <a href="#-local-setup">Local Setup</a>
   </p>
 
 </div>
@@ -198,30 +197,6 @@ VITE_SOCKET_URL=http://localhost:5000
 
 ---
 
-## 📚 Branch Progression (Modules 4–16)
-
-<details open>
-<summary><strong>View Module-by-Module Git Branch Guide</strong></summary>
-
-| Branch | Module | Key Feature Implemented |
-| :--- | :--- | :--- |
-| `module-4` | Module 4 | Core Express REST API & MongoDB User CRUD |
-| `module-6` | Module 6 | User Profiles, Joi Validation & Cloudinary Photo Upload |
-| `module-7` | Module 7 | Swipe Discovery Feed & Undo Stack |
-| `module-8` | Module 8 | Interactive Swipe Deck Cards |
-| `module-9` | Module 9 | Mutual Match Detection, `MatchModal`, Matches Tab & Stats |
-| `module-10` | Module 10 | Real-Time Chat with Socket.io Rooms & Typing Indicator |
-| `module-11` | Module 11 | Dynamic Search, Multi-Field Filters, Sorting, Pagination & Saved Prefs |
-| `module-12` | Module 12 | Nodemailer Match Emails, Toastify Popups & Unread Notification Bell |
-| `module-13` | Module 13 | Role-Based Admin Dashboard, KPI Analytics & Block/Delete Moderation |
-| `module-14` | Module 14 | Stripe / Mock Checkout, Plus & Gold Plans & Express Premium Gate |
-| `module-15` | Module 15 | Production CORS, `/health` Check, `vercel.json` & `.env.example` |
-| `module-16` | Module 16 | Codebase Cleanup, `.prettierrc`, Portfolio `README.md` & UI Showcase |
-
-</details>
-
----
-
 ## ☁️ Production Deployment Guide
 
 - **Database (MongoDB Atlas):** Create a cloud cluster, allow Network Access (`0.0.0.0/0` for Render), and set `MONGO_URI`.
@@ -231,5 +206,5 @@ VITE_SOCKET_URL=http://localhost:5000
 ---
 
 <div align="center">
-  <p>Built with ❤️ using the <strong>MERN Stack</strong> (Modules 1–16)</p>
+  <p>Built with ❤️ for <strong>DUOZA</strong> using the <strong>MERN Stack</strong></p>
 </div>
