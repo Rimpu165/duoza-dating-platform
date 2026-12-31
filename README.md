@@ -1,10 +1,10 @@
 <div align="center">
 
-  <h1>💖 MERNApp — Full-Stack Social & Matching Platform</h1>
+  <h1>💖 DUOZA — Dating &amp; Connections Platform</h1>
 
   <p>
-    <strong>Discover connections, match mutually, and chat in real time.</strong><br />
-    A production-ready MERN Stack application styled with a modern <em>Light Pink, Lavender & White</em> aesthetic — engineered progressively across Modules 1–16.
+    <strong>Where Chemistry Meets Connection.</strong><br />
+    A modern MERN Stack dating application styled with the <em>Soft Midnight Romance</em> aesthetic (Warm Ivory, Soft Blush, Muted Plum &amp; Dusty Rose) featuring real-time chat, mutual matching, curated discovery, and smart filtering.
   </p>
 
   <p>
@@ -41,7 +41,7 @@
 
 | Component | Platform | URL / Action |
 | :--- | :--- | :--- |
-| **Backend API & Socket.io** | Render | [`https://mernstack-course.onrender.com`](https://mernstack-course.onrender.com) (`GET /health`) |
+| **Backend API & Socket.io** | Render | Deploy `server/` on Render (health check: `GET /health`) |
 | **Frontend Web App** | Vercel | Deploy `clinet/` on Vercel with `VITE_API_URL` & `VITE_SOCKET_URL` |
 | **Source Repository** | GitHub | [`Rimpu165/duoza-dating-platform`](https://github.com/Rimpu165/duoza-dating-platform) |
 | **Demo Walkthrough** | 2–3 Min Video | Auth & Profile → Swipe & Match → Live Socket Chat → Admin & Pricing |
@@ -52,7 +52,7 @@
 
 | Area | Highlights |
 | :--- | :--- |
-| 🎨 **Romantic Modern UI** | Light Pink, Lavender & White theme with Poppins/Inter typography, glassmorphic Navbar, layered Hero showcase cards, and responsive mobile drawer. |
+| 🎨 **Soft Midnight Romance UI** | Warm Ivory `#FFF9F6`, Soft Blush `#F3E8EF`, Muted Plum `#56344F`, Dusty Rose `#D96B88`, and Charcoal Plum `#29202B` with DM Serif Display + Manrope typography and responsive layouts. |
 | 🔐 **JWT Auth & RBAC** | Secure registration/login with `bcryptjs` hashing, HTTP Bearer JWT middleware, Joi validation, and `adminOnly` role guards. |
 | 📸 **Profiles & Cloud Media** | Editable user profiles with Multer + Cloudinary image upload, interest tags, and user privacy preferences. |
 | 💘 **Swipe Deck & Mutual Match** | Smooth card swiping (`Like` / `Pass`), Undo stack, mutual match detection in MongoDB, and animated `It's a Match!` celebration modal. |
