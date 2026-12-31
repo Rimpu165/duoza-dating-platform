@@ -43,7 +43,7 @@
 | :--- | :--- | :--- |
 | **Backend API & Socket.io** | Render | [`https://mernstack-course.onrender.com`](https://mernstack-course.onrender.com) (`GET /health`) |
 | **Frontend Web App** | Vercel | Deploy `clinet/` on Vercel with `VITE_API_URL` & `VITE_SOCKET_URL` |
-| **Source Repository** | GitHub | [`testuser830/Mernstack_course`](https://github.com/testuser830/Mernstack_course) |
+| **Source Repository** | GitHub | [`Rimpu165/duoza-dating-platform`](https://github.com/Rimpu165/duoza-dating-platform) |
 | **Demo Walkthrough** | 2–3 Min Video | Auth & Profile → Swipe & Match → Live Socket Chat → Admin & Pricing |
 
 ---
@@ -146,8 +146,8 @@ Mern/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/testuser830/Mernstack_course.git
-cd Mernstack_course
+git clone https://github.com/Rimpu165/duoza-dating-platform.git
+cd duoza-dating-platform
 ```
 
 ### 2. Configure & Start Backend (`server/`)
