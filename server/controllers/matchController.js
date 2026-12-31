@@ -141,10 +141,10 @@ const getMatches = async (req, res, next) => {
   try {
     const [me, matches] = await Promise.all([
       User.findById(req.user.id).select('city age interests blockedUsers superLikedUsers'),
-      Match.find({ users: req.user.id })
+      Match.find({ users: req.user.id, deletedBy: { $ne: req.user.id } })
         .populate(
           'users',
-          'name bio age city interests avatarUrl isVerified isBlocked superLikedUsers'
+          'name bio age city profession interests avatarUrl isVerified isBlocked showAge showCity showOnlineStatus superLikedUsers'
         )
         .sort({ createdAt: -1 }),
     ]);
@@ -154,13 +154,20 @@ const getMatches = async (req, res, next) => {
 
     const matchIds = matches.map((m) => m._id);
     const recentMessages = await Message.aggregate([
-      { $match: { matchId: { $in: matchIds } } },
+      {
+        $match: {
+          matchId: { $in: matchIds },
+          deletedFor: { $ne: me?._id },
+        },
+      },
       { $sort: { createdAt: -1 } },
       {
         $group: {
           _id: '$matchId',
           text: { $first: '$text' },
+          messageType: { $first: '$messageType' },
           imageUrl: { $first: '$imageUrl' },
+          deletedAt: { $first: '$deletedAt' },
           senderId: { $first: '$senderId' },
           createdAt: { $first: '$createdAt' },
         },
@@ -178,12 +185,22 @@ const getMatches = async (req, res, next) => {
         const partnerSuperLikedMe = (partner.superLikedUsers || []).some(
           (id) => String(id) === req.user.id
         );
+        const clearedAt = m.clearedAtBy?.get?.(req.user.id) || null;
+        const rawLast = lastMsgMap.get(String(m._id)) || null;
+        const lastMessage =
+          rawLast && clearedAt && new Date(rawLast.createdAt) <= new Date(clearedAt)
+            ? null
+            : rawLast;
         return {
           matchId: m._id,
           matchedAt: m.matchedAt || m.createdAt,
           compatibilityScore: calculateCompatibility(me, partner),
           isSuperMatch: mySuperLikes.has(String(partner._id)) || partnerSuperLikedMe,
-          lastMessage: lastMsgMap.get(String(m._id)) || null,
+          archived: (m.archivedBy || []).some((id) => String(id) === req.user.id),
+          pinned: (m.pinnedBy || []).some((id) => String(id) === req.user.id),
+          muted: (m.mutedBy || []).some((id) => String(id) === req.user.id),
+          markedUnread: (m.markedUnreadBy || []).some((id) => String(id) === req.user.id),
+          lastMessage,
           user: partner,
           partner,
         };
