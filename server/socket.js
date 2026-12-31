@@ -33,6 +33,86 @@ async function verifyMatchParticipant(matchId, userId) {
   return { match, peerId: null };
 }
 
+function formatCallDuration(sec = 0) {
+  const safe = Math.max(0, Math.floor(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function buildCallSummary({ callType = 'voice', status = 'started', durationSec = 0 }) {
+  const label = callType === 'video' ? 'Video call' : 'Voice call';
+  switch (status) {
+    case 'started':
+      return `${label} started`;
+    case 'ongoing':
+      return `${label} in progress`;
+    case 'completed':
+      return `${label} ended · ${formatCallDuration(durationSec)}`;
+    case 'missed':
+      return `Missed ${label.toLowerCase()}`;
+    case 'rejected':
+      return `Declined ${label.toLowerCase()}`;
+    case 'cancelled':
+      return `Cancelled ${label.toLowerCase()}`;
+    default:
+      return `${label} ended`;
+  }
+}
+
+async function upsertCallTimelineMessage({ io, matchId, callerId, receiverId, callLog, status, durationSec = 0 }) {
+  if (!callLog?._id || !matchId) return null;
+  const callType = callLog.callType === 'video' ? 'video' : 'voice';
+  const text = buildCallSummary({ callType, status, durationSec });
+  const callMeta = {
+    callId: callLog._id,
+    callType,
+    status,
+    durationSec,
+  };
+
+  let msg = await Message.findOne({
+    matchId,
+    messageType: 'call',
+    'callMeta.callId': callLog._id,
+  });
+
+  const isNew = !msg;
+  if (msg) {
+    msg.text = text;
+    msg.callMeta = callMeta;
+    await msg.save();
+  } else {
+    msg = await Message.create({
+      matchId,
+      senderId: callerId || callLog.callerId,
+      messageType: 'call',
+      text,
+      callMeta,
+      status: 'sent',
+    });
+  }
+
+  const populated = await Message.findById(msg._id)
+    .populate('senderId', 'name avatarUrl')
+    .lean();
+
+  const room = String(matchId);
+  const targets = [room];
+  if (callerId) targets.push(`user:${String(callerId)}`);
+  if (receiverId) targets.push(`user:${String(receiverId)}`);
+
+  if (isNew) {
+    io.to(room).emit('receiveMessage', populated);
+    io.to(room).emit('message:new', populated);
+  }
+  targets.forEach((t) => {
+    io.to(t).emit('callMessageUpdated', populated);
+  });
+
+  return populated;
+}
+
 function initSocket(server) {
   const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
     .split(',')
@@ -190,17 +270,28 @@ function initSocket(server) {
         }
 
         const { peerId, me } = verified;
+        const isPeerOnline = onlineCounts.has(peerId);
         const callLog = await CallLog.create({
           matchId,
           callerId: connectedUserId,
           receiverId: peerId,
           callType: safeType,
-          status: onlineCounts.has(peerId) ? 'ringing' : 'missed',
+          status: isPeerOnline ? 'ringing' : 'missed',
           startedAt: new Date(),
-          endedAt: onlineCounts.has(peerId) ? null : new Date(),
+          endedAt: isPeerOnline ? null : new Date(),
         });
 
-        if (!onlineCounts.has(peerId)) {
+        await upsertCallTimelineMessage({
+          io,
+          matchId,
+          callerId: connectedUserId,
+          receiverId: peerId,
+          callLog,
+          status: isPeerOnline ? 'started' : 'missed',
+          durationSec: 0,
+        }).catch((e) => console.error('call timeline initiate error:', e.message));
+
+        if (!isPeerOnline) {
           io.to(`user:${peerId}`).emit('call:missed', {
             callId: String(callLog._id),
             matchId: String(matchId),
@@ -235,10 +326,25 @@ function initSocket(server) {
       if (!connectedUserId || !callId || !matchId) return;
       const verified = await verifyMatchParticipant(matchId, connectedUserId);
       if (!verified?.peerId) return;
-      await CallLog.findByIdAndUpdate(callId, {
-        status: 'ongoing',
-        answeredAt: new Date(),
-      }).catch(() => {});
+      const log = await CallLog.findByIdAndUpdate(
+        callId,
+        {
+          status: 'ongoing',
+          answeredAt: new Date(),
+        },
+        { new: true }
+      ).catch(() => null);
+      if (log) {
+        await upsertCallTimelineMessage({
+          io,
+          matchId,
+          callerId: log.callerId,
+          receiverId: log.receiverId,
+          callLog: log,
+          status: 'ongoing',
+          durationSec: 0,
+        }).catch(() => {});
+      }
       io.to(`user:${verified.peerId}`).emit('call:accept', {
         callId: String(callId),
         matchId: String(matchId),
@@ -250,10 +356,26 @@ function initSocket(server) {
       if (!connectedUserId || !callId || !matchId) return;
       const verified = await verifyMatchParticipant(matchId, connectedUserId);
       if (!verified?.peerId) return;
-      await CallLog.findByIdAndUpdate(callId, {
-        status: reason === 'missed' ? 'missed' : 'rejected',
-        endedAt: new Date(),
-      }).catch(() => {});
+      const nextStatus = reason === 'missed' ? 'missed' : 'rejected';
+      const log = await CallLog.findByIdAndUpdate(
+        callId,
+        {
+          status: nextStatus,
+          endedAt: new Date(),
+        },
+        { new: true }
+      ).catch(() => null);
+      if (log) {
+        await upsertCallTimelineMessage({
+          io,
+          matchId,
+          callerId: log.callerId,
+          receiverId: log.receiverId,
+          callLog: log,
+          status: nextStatus,
+          durationSec: 0,
+        }).catch(() => {});
+      }
       io.to(`user:${verified.peerId}`).emit('call:reject', {
         callId: String(callId),
         matchId: String(matchId),
@@ -271,10 +393,25 @@ function initSocket(server) {
           const durationSec = log.answeredAt
             ? Math.max(0, Math.round((end.getTime() - new Date(log.answeredAt).getTime()) / 1000))
             : 0;
+          const isCallerEnding = String(log.callerId) === String(connectedUserId);
+          const timelineStatus = log.answeredAt
+            ? 'completed'
+            : isCallerEnding
+            ? 'cancelled'
+            : 'missed';
           log.endedAt = end;
           log.durationSec = durationSec;
           log.status = log.answeredAt ? 'completed' : 'missed';
           await log.save().catch(() => {});
+          await upsertCallTimelineMessage({
+            io,
+            matchId,
+            callerId: log.callerId,
+            receiverId: log.receiverId,
+            callLog: log,
+            status: timelineStatus,
+            durationSec,
+          }).catch(() => {});
         }
       }
       if (verified?.peerId) {

@@ -280,11 +280,29 @@ function Chat() {
       setIsTyping(false);
     };
 
+    const handleCallMessageUpdated = (msg) => {
+      if (!msg?._id) return;
+      const incomingMatchId = String(msg.matchId || '');
+      setMatchList((prev) =>
+        prev.map((m) =>
+          String(m.matchId) === incomingMatchId ? { ...m, lastMessage: msg } : m
+        )
+      );
+      if (incomingMatchId !== String(activeMatchIdRef.current || '')) return;
+      setMessages((prev) => {
+        if (prev.some((m) => String(m._id) === String(msg._id))) {
+          return prev.map((m) => (String(m._id) === String(msg._id) ? msg : m));
+        }
+        return [...prev, msg];
+      });
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('onlineUsers', handleOnlineUsers);
     socket.on('userPresence', handlePresence);
     socket.on('receiveMessage', handleReceiveMessage);
+    socket.on('callMessageUpdated', handleCallMessageUpdated);
     socket.on('message:delivered', handleDelivered);
     socket.on('messagesRead', handleMessagesRead);
     socket.on('messageEdited', handleEdited);
@@ -303,6 +321,7 @@ function Chat() {
       socket.off('onlineUsers', handleOnlineUsers);
       socket.off('userPresence', handlePresence);
       socket.off('receiveMessage', handleReceiveMessage);
+      socket.off('callMessageUpdated', handleCallMessageUpdated);
       socket.off('message:delivered', handleDelivered);
       socket.off('messagesRead', handleMessagesRead);
       socket.off('messageEdited', handleEdited);
@@ -1094,6 +1113,9 @@ function Chat() {
                             onUnsend={handleUnsend}
                             onCopy={handleCopy}
                             onRetry={(msg) => sendTextWithOptimism(msg.text, msg.clientTempId)}
+                            onCallBack={(type) =>
+                              call.initiateCall({ matchId, partner: activePartner, type })
+                            }
                           />
                         </Fragment>
                       );

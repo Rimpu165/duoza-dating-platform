@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../../api/axios';
-import { FileTextIcon, ForwardIcon, MicIcon } from './ChatIcons';
+import {
+  FileTextIcon,
+  ForwardIcon,
+  MicIcon,
+  PhoneIcon,
+  PhoneMissedIcon,
+  PhoneOffIcon,
+  VideoIcon,
+} from './ChatIcons';
 
 const QUICK_REACTIONS = ['❤️', '😍', '😂', '👍', '✨', '🔥'];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
@@ -12,6 +20,13 @@ function formatBytes(bytes = 0) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatCallDuration(sec = 0) {
+  const safe = Math.max(0, Math.floor(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function ChatMessageBubble({
@@ -26,6 +41,7 @@ function ChatMessageBubble({
   onUnsend,
   onCopy,
   onRetry,
+  onCallBack,
 }) {
   const [showReactions, setShowReactions] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -66,6 +82,108 @@ function ChatMessageBubble({
 
   const mediaUrl = message.attachment?.url || message.imageUrl || '';
   const type = message.messageType || (mediaUrl ? 'image' : 'text');
+
+  // Inline Call Timeline Card (started / ongoing / missed / declined / ended)
+  if (type === 'call') {
+    const meta = message.callMeta || {};
+    const callType = meta.callType === 'video' ? 'video' : 'voice';
+    const status = meta.status || 'completed';
+    const isMissedOrBad = status === 'missed' || status === 'rejected' || status === 'cancelled' || status === 'failed';
+    const isActive = status === 'started' || status === 'ongoing';
+    const timeStr = message.createdAt
+      ? new Date(message.createdAt).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
+
+    const typeLabel = callType === 'video' ? 'Video call' : 'Voice call';
+    let title = message.text || typeLabel;
+    let subtitle = timeStr;
+    if (status === 'started') {
+      title = isOwn ? `Calling (${typeLabel.toLowerCase()})...` : `Incoming ${typeLabel.toLowerCase()}`;
+      subtitle = timeStr ? `Started at ${timeStr}` : 'Ringing...';
+    } else if (status === 'ongoing') {
+      title = `${typeLabel} in progress`;
+      subtitle = timeStr ? `Connected · ${timeStr}` : 'Connected';
+    } else if (status === 'completed') {
+      title = isOwn ? `Outgoing ${typeLabel.toLowerCase()}` : `Incoming ${typeLabel.toLowerCase()}`;
+      subtitle = `Ended · ${formatCallDuration(meta.durationSec)}${timeStr ? ` · ${timeStr}` : ''}`;
+    } else if (status === 'missed') {
+      title = isOwn ? 'No answer' : `Missed ${typeLabel.toLowerCase()}`;
+      subtitle = timeStr ? `${typeLabel} · ${timeStr}` : typeLabel;
+    } else if (status === 'rejected') {
+      title = `${typeLabel} declined`;
+      subtitle = timeStr ? `${isOwn ? 'They declined' : 'You declined'} · ${timeStr}` : '';
+    } else if (status === 'cancelled') {
+      title = isOwn ? `${typeLabel} cancelled` : `Missed ${typeLabel.toLowerCase()}`;
+      subtitle = timeStr;
+    }
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+        className="flex justify-center my-1.5"
+      >
+        <div
+          className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border shadow-[0_6px_18px_-14px_rgba(41,32,43,0.22)] max-w-[92%] sm:max-w-md ${
+            isMissedOrBad
+              ? 'bg-[#FFF5F7] border-[#F2CAD5]'
+              : isActive
+              ? 'bg-[#F3E8EF] border-[#D96B88]/40'
+              : 'bg-white border-[#E9DCE5]'
+          }`}
+        >
+          <span
+            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+              isMissedOrBad
+                ? 'bg-[#D96B88]/15 text-[#C55774]'
+                : isActive
+                ? 'bg-[#D96B88] text-white'
+                : 'bg-[#F3E8EF] text-[#56344F]'
+            }`}
+          >
+            {isMissedOrBad ? (
+              status === 'rejected' || status === 'cancelled' ? (
+                <PhoneOffIcon className="w-4 h-4" />
+              ) : (
+                <PhoneMissedIcon className="w-4 h-4" />
+              )
+            ) : callType === 'video' ? (
+              <VideoIcon className="w-4 h-4" />
+            ) : (
+              <PhoneIcon className="w-4 h-4" />
+            )}
+          </span>
+
+          <div className="min-w-0">
+            <p
+              className={`text-xs font-semibold truncate ${
+                isMissedOrBad ? 'text-[#A93F5B]' : 'text-[#29202B]'
+              }`}
+            >
+              {title}
+            </p>
+            {subtitle && (
+              <p className="text-[10.5px] text-[#746A75] tabular-nums">{subtitle}</p>
+            )}
+          </div>
+
+          {!isActive && onCallBack && (
+            <button
+              type="button"
+              onClick={() => onCallBack(callType)}
+              className="ml-1 px-2.5 py-1 rounded-full bg-[#FFF9F6] border border-[#E9DCE5] text-[10.5px] font-semibold text-[#56344F] hover:border-[#D96B88] hover:text-[#D96B88] transition-colors cursor-pointer shrink-0"
+            >
+              Call back
+            </button>
+          )}
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div

@@ -37,6 +37,20 @@ const replyPreviewSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const callMetaSchema = new mongoose.Schema(
+  {
+    callId: { type: mongoose.Schema.Types.ObjectId, ref: 'CallLog', default: null },
+    callType: { type: String, enum: ['voice', 'video'], default: 'voice' },
+    status: {
+      type: String,
+      enum: ['started', 'ongoing', 'completed', 'missed', 'rejected', 'cancelled', 'failed'],
+      default: 'started',
+    },
+    durationSec: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
+
 const messageSchema = new mongoose.Schema(
   {
     matchId: {
@@ -52,7 +66,7 @@ const messageSchema = new mongoose.Schema(
     },
     messageType: {
       type: String,
-      enum: ['text', 'image', 'video', 'document', 'voice', 'system'],
+      enum: ['text', 'image', 'video', 'document', 'voice', 'call', 'system'],
       default: 'text',
     },
     text: {
@@ -70,6 +84,10 @@ const messageSchema = new mongoose.Schema(
     },
     replyTo: {
       type: replyPreviewSchema,
+      default: null,
+    },
+    callMeta: {
+      type: callMetaSchema,
       default: null,
     },
     forwardedFrom: {

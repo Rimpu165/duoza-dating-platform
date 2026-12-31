@@ -22,15 +22,19 @@ function MuteIcon({ className = 'w-3 h-3' }) {
   );
 }
 
-function getPreviewLabel(lastMsg) {
+function getPreviewLabel(lastMsg, unread = 0, markedUnread = false) {
+  if (unread > 0) {
+    return `${unread} new ${unread === 1 ? 'message' : 'messages'}`;
+  }
+  if (markedUnread) return 'Marked as unread';
   if (!lastMsg) return 'Say hello and break the ice!';
   if (lastMsg.deletedAt) return 'Message unsent';
-  if (lastMsg.text) return lastMsg.text;
+  if (lastMsg.messageType === 'call') return lastMsg.text || 'Call';
   if (lastMsg.messageType === 'voice') return 'Voice note';
   if (lastMsg.messageType === 'video') return 'Video';
   if (lastMsg.messageType === 'document') return 'Document';
   if (lastMsg.imageUrl || lastMsg.messageType === 'image') return 'Photo';
-  return 'New message';
+  return 'Tap to view messages';
 }
 
 function ChatSidebar({
@@ -204,7 +208,8 @@ function ChatSidebar({
             const p = m.user || m.partner;
             const partnerId = p?._id ? String(p._id) : '';
             const isSelected = m.matchId === activeMatchId;
-            const unread = unreadByMatch[m.matchId] || (m.markedUnread ? 1 : 0);
+            const rawUnread = unreadByMatch[m.matchId] || 0;
+            const unread = rawUnread || (m.markedUnread ? 1 : 0);
             const isOnline =
               partnerId && p?.showOnlineStatus !== false && onlineUserIds.has(partnerId);
             const lastTime = m.lastMessage?.createdAt || m.matchedAt;
@@ -256,10 +261,10 @@ function ChatSidebar({
                     <div className="flex items-center justify-between gap-2 mt-0.5">
                       <p
                         className={`text-xs truncate ${
-                          unread > 0 ? 'font-semibold text-[#29202B]' : 'text-[#746A75]'
+                          unread > 0 ? 'font-semibold text-[#D96B88]' : 'text-[#746A75]'
                         }`}
                       >
-                        {getPreviewLabel(m.lastMessage)}
+                        {getPreviewLabel(m.lastMessage, rawUnread, m.markedUnread)}
                       </p>
                       {unread > 0 && (
                         <span className="min-w-[20px] h-5 px-1.5 text-[10.5px] font-bold rounded-full bg-[#D96B88] text-white flex items-center justify-center shrink-0">
